@@ -192,9 +192,14 @@ nav button[data-tab]{touch-action:manipulation}nav button.dragging{transform:sca
 <div class="metric"><span>စုစုပေါင်းလက်ကျန်</span><strong id="totalDue" class="balance">0 Ks</strong></div>
 <div class="metric"><span>Target ကာလ Customer အရေအတွက်</span><strong id="totalCustomers">0</strong></div>
 <div class="metric"><span>Target ကာလ Voucher အရေအတွက်</span><strong id="totalVouchers">0</strong></div>
-<div class="metric"><span>ယခုလ ရောင်းအား</span><strong id="monthSales">0 Ks</strong></div></div><div id="dashboardRtSummary" class="card small" style="margin-top:10px"></div>
-<div class="card dashboard-paid-filter"><b>စုစုပေါင်း ငွေဝင် ကာလရွေးရန်</b><select id="dashboardPaidMode" onchange="updateDashboardPaidInputs()"><option value="all">အားလုံး</option><option value="day">နေ့အလိုက်</option><option value="month" selected>လအလိုက်</option><option value="year">နှစ်အလိုက်</option><option value="range">ရက်စွဲအပိုင်းအခြား</option></select><div id="dashboardPaidInputs" class="report-controls"></div><div id="dashboardPaidLabel" class="small muted" style="margin-top:8px"></div></div>
-<div class="card sales-target-card"><b>ရောင်းအား Target ပြည့်မီမှု</b><div id="salesTargetDateInputs" class="report-controls"></div><div class="target-note small">ℹ️ ဒီကာလက Customer စာရင်းဘေးက <b>ရောင်းအား</b> ကိုပဲ သက်ရောက်ပါတယ်။ <b>ကြွေးကျန်</b> ကတော့ Voucher အားလုံးကနေ တွက်ပြီး ကာလနဲ့ မဆိုင်ပါ။</div><label class="sales-target-label">ရောင်းအား Target</label><div class="target-input-row"><span class="target-unit">သိန်း</span><input id="salesTargetInput" type="number" min="0" step="0.01" placeholder="0"><button id="salesTargetSaveButton" class="btn sales-target-save" onclick="saveSalesTarget()">သိမ်းမည်</button></div><div id="salesComparisonChart" class="sales-chart"></div><div id="salesTargetSummary" class="small muted"></div></div>
+<div class="metric"><span>ယခုလ ရောင်းအား</span><strong id="monthSales">0 Ks</strong></div></div>
+<div class="card dashboard-paid-filter"><div class="dpf-top"><b>ငွေဝင်ကာလ</b><select id="dashboardPaidMode" onchange="updateDashboardPaidInputs()"><option value="all">အားလုံး</option><option value="day">နေ့အလိုက်</option><option value="month" selected>လအလိုက်</option><option value="year">နှစ်အလိုက်</option><option value="range">ရက်စွဲအပိုင်းအခြား</option></select></div><div id="dashboardPaidInputs" class="report-controls dpf-inputs"></div><div id="dashboardPaidLabel" class="dpf-label"></div></div>
+<div class="dash-section-tabs" role="tablist" aria-label="Dashboard အပိုင်းများ">
+<button type="button" class="dash-sec-btn active" data-dash-sec="target" onclick="switchDashboardSection('target')">Target</button>
+<button type="button" class="dash-sec-btn" data-dash-sec="items" onclick="switchDashboardSection('items')">ပစ္စည်းရောင်းအား</button>
+</div>
+<div id="dashPane_target" class="dash-sec-pane active"><div class="card sales-target-card"><b>ရောင်းအား Target ပြည့်မီမှု</b><div id="salesTargetDateInputs" class="report-controls"></div><div class="target-note small">ℹ️ ဒီကာလက Customer စာရင်းဘေးက <b>ရောင်းအား</b> ကိုပဲ သက်ရောက်ပါတယ်။ <b>ကြွေးကျန်</b> ကတော့ Voucher အားလုံးကနေ တွက်ပြီး ကာလနဲ့ မဆိုင်ပါ။</div><label class="sales-target-label">ရောင်းအား Target</label><div class="target-input-row"><span class="target-unit">သိန်း</span><input id="salesTargetInput" type="number" min="0" step="0.01" placeholder="0"><button id="salesTargetSaveButton" class="btn sales-target-save" onclick="saveSalesTarget()">သိမ်းမည်</button></div><div id="salesComparisonChart" class="sales-chart"></div><div id="salesTargetSummary" class="small muted"></div></div></div>
+<div id="dashPane_items" class="dash-sec-pane"><div id="dashboardItemSales" class="card small"></div></div>
 <div hidden><div class="due-customer-header"><div class="due-customer-heading">ငွေလက်ကျန်ရှိသော Customer များ <span id="dueCustomerCount" class="due-customer-count"></span></div><button id="dueCustomerToggle" type="button" class="due-customer-toggle" onclick="toggleDueOpen()" aria-label="Customer List ပြရန်" aria-expanded="false"><span class="due-chevron">⌄</span></button></div><div id="dueCustomers"></div><div id="dueCustomerMore" class="due-more-wrap"></div></div>
 </section>
 <section id="customers" class="page">
@@ -459,11 +464,90 @@ function renderAll(){renderDashboard();const active=document.querySelector('.pag
 function renderDashboard(){
 	let allSales=db.vouchers.reduce((a,v)=>a+Number(v.amount),0),targetFrom=localStorage.getItem('cvsm_sales_target_from')||defaultTargetFrom(),targetTo=localStorage.getItem('cvsm_sales_target_to')||defaultTargetTo(),grossTargetSales=db.vouchers.filter(v=>v.date>=targetFrom&&v.date<=targetTo).reduce((a,v)=>a+dealerShare(v),0),sales=grossTargetSales,p=db.payments.reduce((a,x)=>a+Number(x.amount),0);
 	let now=new Date(),m=localMonthISO(),y=String(now.getFullYear()),ms=db.vouchers.filter(v=>v.date.startsWith(m)).reduce((a,v)=>a+dealerShare(v),0),ys=db.vouchers.filter(v=>v.date.startsWith(y+'-')).reduce((a,v)=>a+dealerShare(v),0);
-	totalSales.textContent=money(sales);totalPaid.textContent=money(p);totalDue.textContent=money(allSales-p);const selectedFrom=reportDateValue('salesTargetFrom')||targetFrom,selectedTo=reportDateValue('salesTargetTo')||targetTo;updateDashboardVoucherCounts(selectedFrom,selectedTo);monthSales.textContent=money(ms);const rt=rtMarkupSummary(db.vouchers.filter(v=>v.date>=selectedFrom&&v.date<=selectedTo)),rtNet=rt.gain-rt.loss,rtBox=document.getElementById('dashboardRtSummary');if(rtBox)rtBox.innerHTML=`<b>RT ပြန်ရောင်း ပိုငွေ / လိုငွေ (${rt.count} Voucher)</b><div class="itemline"><span>ပိုငွေ</span><b class="good">${money(rt.gain)}</b></div><div class="itemline"><span>လိုငွေ</span><b class="balance">${money(rt.loss)}</b></div><div class="itemline"><span>အသားတင်</span><b class="${rtNet>=0?'good':'balance'}">${rtNet<0?'− ':''}${money(Math.abs(rtNet))}</b></div><div class="muted">ရွေးထားသော Target ကာလအတွင်း • ရောင်းအားထဲ ထပ်မပေါင်းပါ</div>`;renderSalesTargetSummary();renderDashboardPaid();
+	totalSales.textContent=money(sales);totalPaid.textContent=money(p);totalDue.textContent=money(allSales-p);const selectedFrom=reportDateValue('salesTargetFrom')||targetFrom,selectedTo=reportDateValue('salesTargetTo')||targetTo;updateDashboardVoucherCounts(selectedFrom,selectedTo);renderDashboardItemSales(selectedFrom,selectedTo);monthSales.textContent=money(ms);const rt=rtMarkupSummary(db.vouchers.filter(v=>v.date>=selectedFrom&&v.date<=selectedTo)),rtNet=rt.gain-rt.loss,rtBox=document.getElementById('dashboardRtSummary');if(rtBox)rtBox.innerHTML=`<b>RT ပြန်ရောင်း ပိုငွေ / လိုငွေ (${rt.count} Voucher)</b><div class="itemline"><span>ပိုငွေ</span><b class="good">${money(rt.gain)}</b></div><div class="itemline"><span>လိုငွေ</span><b class="balance">${money(rt.loss)}</b></div><div class="itemline"><span>အသားတင်</span><b class="${rtNet>=0?'good':'balance'}">${rtNet<0?'− ':''}${money(Math.abs(rtNet))}</b></div><div class="muted">ရွေးထားသော Target ကာလအတွင်း • ရောင်းအားထဲ ထပ်မပေါင်းပါ</div>`;renderSalesTargetSummary();renderDashboardPaid();
 	renderDashboardDueCustomers();
+ try{const s=localStorage.getItem('cvsm_dash_sec');if(s)switchDashboardSection(s);}catch(e){}
 }
 function updateDashboardVoucherCounts(from,to){if(!from||!to||from>to)return;const inRange=(db.vouchers||[]).filter(v=>v&&v.date>=from&&v.date<=to),customers=new Set(inRange.map(v=>v.customerId).filter(Boolean));const c=document.getElementById('totalCustomers'),v=document.getElementById('totalVouchers');if(c)c.textContent=customers.size;if(v)v.textContent=inRange.length}
-document.addEventListener('input',e=>{if(['salesTargetFrom','salesTargetTo'].includes(e.target?.id)){const from=reportDateValue('salesTargetFrom'),to=reportDateValue('salesTargetTo');if(from&&to&&from<=to)updateDashboardVoucherCounts(from,to)}});document.addEventListener('change',e=>{if(['salesTargetFrom','salesTargetTo'].includes(e.target?.id)){const from=reportDateValue('salesTargetFrom'),to=reportDateValue('salesTargetTo');if(from&&to&&from<=to)updateDashboardVoucherCounts(from,to)}});
+function switchDashboardSection(sec){
+ const valid=['target','items'].includes(sec)?sec:'target';
+ try{localStorage.setItem('cvsm_dash_sec',valid);}catch(e){}
+ document.querySelectorAll('.dash-sec-btn').forEach(b=>b.classList.toggle('active',b.dataset.dashSec===valid));
+ document.querySelectorAll('.dash-sec-pane').forEach(p=>p.classList.toggle('active',p.id==='dashPane_'+valid));
+}
+let dashboardItemSalesShowAll=false;
+function toggleDashboardItemSales(){
+ dashboardItemSalesShowAll=!dashboardItemSalesShowAll;
+ const targetFrom=localStorage.getItem('cvsm_sales_target_from')||defaultTargetFrom();
+ const targetTo=localStorage.getItem('cvsm_sales_target_to')||defaultTargetTo();
+ const from=reportDateValue('salesTargetFrom')||targetFrom;
+ const to=reportDateValue('salesTargetTo')||targetTo;
+ renderDashboardItemSales(from,to);
+}
+function renderDashboardItemSales(from,to){
+ const box=document.getElementById('dashboardItemSales');
+ if(!box)return;
+ if(!from||!to||from>to){box.innerHTML='<b>Target ကာလ ပစ္စည်းအမျိုးအစားအလိုက် ရောင်းအား</b><div class="muted" style="margin-top:6px">ရက်စွဲကာလ မှန်ကန်စွာ ရွေးပါ။</div>';return;}
+ const inRange=(db.vouchers||[]).filter(v=>v&&v.date>=from&&v.date<=to);
+ const map=new Map();
+ inRange.forEach(v=>{
+  (Array.isArray(v.items)?v.items:[]).forEach(it=>{
+   const name=String(it?.name||'').trim().normalize('NFC');
+   const qty=Number(it?.qty)||0;
+   const price=Number(it?.price)||0;
+   if(!name||qty<=0||price<=0)return;
+   const key=name.toLocaleLowerCase();
+   const cur=map.get(key)||{name,qty:0,amount:0,rtQty:0,rtAmount:0};
+   cur.name=name;
+   cur.qty+=qty;
+   cur.amount+=qty*price;
+   map.set(key,cur);
+  });
+ });
+ let totalDealerRtQty=0,totalDealerRtAmt=0;
+ (Array.isArray(db.dealerReturns)?db.dealerReturns:[]).forEach(dr=>{
+  if(!dr||dr.kind!=='sent'||!dr.date||dr.date<from||dr.date>to)return;
+  (Array.isArray(dr.items)?dr.items:[]).forEach(it=>{
+   const name=String(it?.name||'').trim().normalize('NFC');
+   const qty=Number(it?.qty)||0;
+   const price=Number(it?.price)||0;
+   if(!name||qty<=0||price<=0)return;
+   const key=name.toLocaleLowerCase();
+   const cur=map.get(key)||{name,qty:0,amount:0,rtQty:0,rtAmount:0};
+   cur.rtQty+=qty;
+   cur.rtAmount+=qty*price;
+   totalDealerRtQty+=qty;
+   totalDealerRtAmt+=qty*price;
+   map.set(key,cur);
+  });
+ });
+ let totalItemSales=0,totalQty=0;
+ const rows=[...map.values()].map(cur=>{
+  const netQty=Math.max(0,cur.qty-cur.rtQty);
+  const netAmt=Math.max(0,cur.amount-cur.rtAmount);
+  totalQty+=netQty;
+  totalItemSales+=netAmt;
+  return {name:cur.name,qty:netQty,amount:netAmt,rtQty:cur.rtQty,rtAmount:cur.rtAmount};
+ }).filter(r=>r.qty>0||r.amount>0).sort((a,b)=>(b.amount-a.amount)||(b.qty-a.qty)||a.name.localeCompare(b.name));
+ const fmtQty=q=>Number.isInteger(q)?String(q):String(Math.round(q*100)/100);
+ if(!rows.length){
+  box.innerHTML='<b>Target ကာလ ပစ္စည်းအမျိုးအစားအလိုက် ရောင်းအား</b><div class="muted" style="margin-top:6px">ဒီကာလအတွင်း ပစ္စည်းအမည်စာရင်း ထည့်ထားသော Voucher မရှိသေးပါ။</div>';
+  return;
+ }
+ const limit=5;
+ const shown=dashboardItemSalesShowAll?rows:rows.slice(0,limit);
+ const maxAmt=rows[0].amount||1;
+ const listHtml=shown.map(r=>{
+  const pct=totalItemSales>0?(r.amount/totalItemSales*100):0;
+  const barW=Math.max(4,Math.min(100,Math.round(r.amount/maxAmt*100)));
+  const rtTag=r.rtQty>0?`<small class="balance" style="display:block;font-size:10px;font-weight:600">Dealer RT −${esc(fmtQty(r.rtQty))}</small>`:'';
+  return `<div class="dash-item-sales-row"><div class="name">${esc(r.name)}${rtTag}<div class="dash-item-sales-bar"><span style="width:${barW}%"></span></div></div><div class="qty">${esc(fmtQty(r.qty))}</div><div class="amt"><b>${money(r.amount)}</b><small>${pct.toFixed(1)}%</small></div></div>`;
+ }).join('');
+ const toggleHtml=rows.length>limit?`<button type="button" class="dash-item-sales-toggle" onclick="toggleDashboardItemSales()">${dashboardItemSalesShowAll?'ချုံ့ပြရန် (Top 5)':'အားလုံးကြည့်ရန် ('+rows.length+' မျိုး)'}</button>`:'';
+ const rtNote=totalDealerRtQty>0?`<div class="muted" style="font-size:11px;margin-top:4px">Dealer သို့ RT ပြန်ပို့ပြီး ${esc(fmtQty(totalDealerRtQty))} ခု (${money(totalDealerRtAmt)}) နုတ်ပြီးသား</div>`:'';
+ box.innerHTML=`<b>Target ကာလ ပစ္စည်းအမျိုးအစားအလိုက် ရောင်းအား (${rows.length} မျိုး)</b><div class="dash-item-sales-head"><span>ပစ္စည်း</span><span>အရေတွက်</span><span>ရောင်းအား (%)</span></div>${listHtml}<div class="itemline" style="border-bottom:0;padding-bottom:2px;margin-top:4px"><span class="muted">အသားတင် (${esc(fmtQty(totalQty))} ခု)</span><b>${money(totalItemSales)}</b></div>${rtNote}${toggleHtml}`;
+}
+document.addEventListener('input',e=>{if(['salesTargetFrom','salesTargetTo'].includes(e.target?.id)){const from=reportDateValue('salesTargetFrom'),to=reportDateValue('salesTargetTo');if(from&&to&&from<=to){updateDashboardVoucherCounts(from,to);renderDashboardItemSales(from,to)}}});document.addEventListener('change',e=>{if(['salesTargetFrom','salesTargetTo'].includes(e.target?.id)){const from=reportDateValue('salesTargetFrom'),to=reportDateValue('salesTargetTo');if(from&&to&&from<=to)updateDashboardVoucherCounts(from,to)}});
 function defaultTargetFrom(){return new Date().getFullYear()+'-01-01'}
 function defaultTargetTo(){return new Date().getFullYear()+'-12-31'}
 function updateSalesTargetInputs(){
@@ -1276,7 +1360,7 @@ function renderReport(){
  const {from,to}=reportPeriod();
 	 if(from&&to&&from>to){reportVoucherList.innerHTML='<div class="empty">စတင်ရက်သည် ပြီးဆုံးရက်ထက် မကျော်ရပါ။</div>';const e0=document.getElementById('reportRtSummary');if(e0)e0.innerHTML='';return}
 	 const salesV=db.vouchers.filter(v=>v.date>=from&&v.date<=to);
-	 const rtTotals=rtMarkupSummary(salesV),rtGain=rtTotals.gain,rtLoss=rtTotals.loss,rtNet=rtGain-rtLoss,rtCount=rtTotals.count,rtSummaryHtml=rtCount?`<div class="card"><b>RT ပြန်ရောင်း ပိုငွေ / လိုငွေ (${rtCount} Voucher)</b><div class="itemline"><span>ပိုငွေ</span><b class="good">${money(rtGain)}</b></div><div class="itemline"><span>လိုငွေ</span><b class="${rtLoss?'balance':'good'}">${money(rtLoss)}</b></div><div class="itemline"><span>အသားတင်</span><b class="${rtNet>=0?'good':'balance'}">${rtNet<0?'− ':''}${money(Math.abs(rtNet))}</b></div></div>`:'';
+	 const rtTotals=rtMarkupSummary(salesV),rtGain=rtTotals.gain,rtLoss=rtTotals.loss,rtNet=rtGain-rtLoss,rtCount=rtTotals.count,rtVs=salesV.filter(v=>vMarkup(v)!==0).sort(compareDatesDesc),rtRowsHtml=rtVs.length?`<div class="rt-voucher-list">${rtVs.map(v=>{const c=db.customers.find(x=>x.id===v.customerId),m=vMarkup(v);return `<button type="button" class="rt-voucher-row" onclick="voucherDetail('${esc(v.id)}')"><span class="rv-meta"><b>${esc(c?.name||'Customer')}</b><small>${esc(formatDate(v.date))}${v.no?' • '+esc(v.no):''}</small></span><span class="rv-amt ${m>0?'good':'balance'}">${m>0?'+ ':'− '}${money(Math.abs(m))}</span></button>`}).join('')}</div>`:'',rtSummaryHtml=rtCount?`<div class="card"><b>RT ပြန်ရောင်း ပိုငွေ / လိုငွေ (${rtCount} Voucher)</b><div class="itemline"><span>ပိုငွေ</span><b class="good">${money(rtGain)}</b></div><div class="itemline"><span>လိုငွေ</span><b class="${rtLoss?'balance':'good'}">${money(rtLoss)}</b></div><div class="itemline"><span>အသားတင်</span><b class="${rtNet>=0?'good':'balance'}">${rtNet<0?'− ':''}${money(Math.abs(rtNet))}</b></div>${rtRowsHtml}</div>`:'';
 	 {const e=document.getElementById('reportRtSummary');if(e)e.innerHTML=rtSummaryHtml||'<div class="card small muted">ဒီကာလအတွင်း RT ပြန်ရောင်း ပိုငွေ / လိုငွေ Voucher မရှိပါ။</div>'}
 	 reportVoucherList.innerHTML=salesV.length?[...salesV].sort(compareDatesDesc).map(v=>{let c=db.customers.find(x=>x.id===v.customerId);return '<div class="card"><div class="row between"><b>'+esc(c?.name||'')+' • '+esc(v.no||'Voucher')+'</b><span class="small muted">'+esc(formatDate(v.date))+'</span></div><div class="itemline"><span>Customer Voucher မူရင်းရောင်းအား</span><b>'+money(v.amount)+'</b></div>'+(vMarkup(v)!==0?'<div class="itemline"><span>'+(vMarkup(v)>0?'RT ပြန်ရောင်းပိုငွေ':'RT ပြန်ရောင်းလိုငွေ')+'</span><b class="'+(vMarkup(v)>0?'good':'balance')+'">'+(vMarkup(v)<0?'− ':'')+money(Math.abs(vMarkup(v)))+'</b></div>':'')+'<div class="itemline"><span>Dealer တွက်မည့် ရောင်းအား (RT ခွဲပြီး)</span><b>'+money(dealerShare(v))+'</b></div>'+'<div class="itemline"><span>လက်ကျန်</span><b class="balance">'+money(due(v))+'</b></div></div>'}).join(''):'<div class="empty">ဒီကာလအတွင်း Voucher မရှိပါ။</div>';
 	 renderPaymentReport();
@@ -1421,6 +1505,62 @@ initDealerCustomerTabOrder();updateReportInputs();renderAll();showTab((tabOrder&
 .vi-name-wrap>.vi-ghost .vi-ghost-rest{color:#9aa8a2}
 .vi-name-wrap>input.vi-name{position:relative;z-index:1;background:transparent!important;text-align:center!important;padding:10px 4px!important}
 .voucher-item-row.has-vi-ghost .vi-name-wrap>input.vi-name{color:transparent!important;caret-color:var(--ink,#10251d)}
+
+/* Dashboard Target Period Item Sales Card */
+.dash-item-sales-head,.dash-item-sales-row{display:grid;grid-template-columns:minmax(0,1.5fr) 54px minmax(0,1fr);gap:6px;align-items:center}
+.dash-item-sales-head{font-size:11px;font-weight:750;color:var(--muted);padding:6px 0 4px;border-bottom:1px solid var(--line)}
+.dash-item-sales-head span:nth-child(2),.dash-item-sales-row .qty{text-align:center}
+.dash-item-sales-head span:nth-child(3),.dash-item-sales-row .amt{text-align:right}
+.dash-item-sales-row{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dash-item-sales-row:last-child{border-bottom:0}
+.dash-item-sales-row .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dash-item-sales-row .amt b{display:block;font-size:13px;line-height:1.25}
+.dash-item-sales-row .amt small{display:block;color:var(--muted);font-size:11px}
+.dash-item-sales-bar{height:4px;border-radius:99px;background:#e8efeb;overflow:hidden;margin-top:3px}
+.dash-item-sales-bar>span{display:block;height:100%;border-radius:99px;background:var(--green,#123b35)}
+.dash-item-sales-toggle{margin-top:8px;width:100%;padding:8px 10px;border:1px solid #d5dfda;border-radius:10px;background:#fff;color:var(--green,#123b35);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+
+/* Dashboard Grouped Sub-tabs (Zero Long Scrolling) */
+.dash-section-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 8px}
+.dash-sec-btn{border:1px solid #d5dfda;background:#fff;color:var(--muted,#52655e);border-radius:10px;padding:9px 4px;font:inherit;font-size:12px;font-weight:750;line-height:1.25;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-sec-btn.active{background:var(--green,#123b35);color:#fff;border-color:var(--green,#123b35);box-shadow:0 2px 8px rgba(18,59,53,.18)}
+.dash-sec-pane{display:none}
+.dash-sec-pane.active{display:block}
+#dashboard .dashboard-paid-filter{margin-top:10px;margin-bottom:4px;padding:10px 12px}
+#dashboard .dashboard-paid-filter .report-controls{margin-top:6px}
+#dashboard #dashboardRtSummary,#dashboard #dashboardItemSales,#dashboard .sales-target-card{margin-top:0!important}
+
+/* Compact Fixed-Height Dashboard Paid Filter */
+#dashboard .dashboard-paid-filter{margin:8px 0 6px;padding:7px 10px!important;border-radius:12px}
+#dashboard .dpf-top{display:flex;align-items:center;gap:8px}
+#dashboard .dpf-top>b{flex:none;font-size:12px;color:var(--green,#123b35);white-space:nowrap}
+#dashboard .dpf-top>select{flex:1;min-width:0;margin:0!important;padding:6px 8px!important;height:34px;font-size:12px!important;border-radius:8px}
+#dashboard .dpf-inputs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px!important}
+#dashboard .dpf-inputs:empty{display:none!important}
+#dashboard .dpf-inputs label{flex:1;min-width:110px;margin:0!important;font-size:11px!important;color:var(--muted)}
+#dashboard .dpf-inputs input,#dashboard .dpf-inputs select{margin:2px 0 0!important;padding:5px 8px!important;height:32px;font-size:12px!important;border-radius:8px}
+#dashboard .dpf-inputs .date-field>input[type=text]{padding-right:34px!important}
+#dashboard .dpf-inputs .calendar-button{top:2px!important;right:2px!important;width:28px!important;height:28px!important}
+#dashboard .dpf-label{margin-top:4px;font-size:11px;line-height:1.3;color:var(--muted)}
+#dashboard .dpf-label:empty{display:none}
+
+/* Dashboard Compact Metric Tiles & Unified Button Polish */
+#dashboard h2{margin-bottom:8px;font-size:18px}
+#dashboard .grid{gap:7px!important}
+#dashboard .grid .metric{padding:8px 10px!important;min-height:0!important;border-radius:12px}
+#dashboard .grid .metric>span{font-size:11px!important;line-height:1.25!important;margin-bottom:2px!important;display:block}
+#dashboard .grid .metric>strong{font-size:16px!important;line-height:1.2!important}
+#dashboard .dash-sec-btn{min-height:38px;padding:8px 6px!important;font-size:13px!important;border-radius:10px}
+#dashboard .sales-target-card{padding:11px 12px!important;border-radius:12px}
+#dashboard .sales-target-save{min-height:38px!important;padding:0 14px!important;border-radius:10px!important;font-size:13px!important}
+#dashboard .dash-item-sales-toggle{min-height:36px;padding:7px 10px!important;border-radius:10px!important}
+.rt-voucher-list{margin-top:8px;border-top:1px solid var(--line);padding-top:6px;display:grid;gap:4px}
+.rt-voucher-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 8px;border:1px solid #e6eeea;border-radius:9px;background:#fafcfb;color:var(--ink);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.rt-voucher-row:active{background:var(--mint,#eaf5f0)}
+.rt-voucher-row .rv-meta{min-width:0;flex:1}
+.rt-voucher-row .rv-meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.rt-voucher-row .rv-meta small{display:block;color:var(--muted);font-size:10.5px}
+.rt-voucher-row .rv-amt{flex:none;font-weight:800;white-space:nowrap;font-size:12px}
 </style>
 <script>
 (function(){const S=[{t:'customers',h:'Customers — ဝယ်သူစာရင်း',b:'ဝယ်သူ (Customer) တွေကို ထည့်၊ ရှာ၊ ရောင်းအားနဲ့ လက်ကျန်ငွေ ကြည့်တဲ့နေရာပါ။'},{t:'vouchers',h:'Vouchers — ရောင်းစာရင်း',b:'ရောင်းချမှု Voucher တွေကို ထည့်၊ ကြည့်၊ ငွေရှင်းတဲ့နေရာပါ။ <b>+ Voucher</b> နှိပ်ပြီး Voucher သစ်ထည့်နိုင်ပါတယ်။'},{t:'suppliers',h:'Dealer — ပစ္စည်းဝယ်စာရင်း',b:'Dealer ထံမှ ယူရောင်းတဲ့ စာရင်းပါ။ Customer Voucher သိမ်းရင် ဒီမှာ အလိုအလျောက် ပေါ်လာပါမယ်။'},{t:'reports',h:'Dashboard / Reports',b:'Dashboard မှာ အခြေအနေအကျဉ်း၊ Reports မှာ ရောင်းအား၊ RT ပိုငွေ / လိုငွေ စတာတွေ ကြည့်နိုင်ပါတယ်။'},{t:'backup',h:'Backup — ဒေတာသိမ်းရန်',b:'ဖုန်းပျောက်၊ app ဖျက်မိရင် ဒေတာမပျောက်အောင် ပုံမှန် Backup ဖိုင် သိမ်းထားပါ။'}];let i=0;const nb=t=>document.querySelector('nav button[data-tab="'+t+'"]');const clr=()=>{document.querySelectorAll('.tour-hl').forEach(e=>e.classList.remove('tour-hl'));const c=document.getElementById('tourCard');if(c)c.remove()};
