@@ -1,26 +1,33 @@
-const CACHE='cvsm-lite-v258-fast';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
-self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE);await self.skipWaiting()})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('cvsm-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim()})()));
-self.addEventListener('fetch',event=>{
-  const request=event.request;
-  if(request.method!=='GET')return;
-  const url=new URL(request.url);
-  if(url.origin!==self.location.origin)return;
-  const isDoc=request.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/');
-  event.respondWith((async()=>{
+const CACHE='cvsm-lite-v260-fast';
+const CORE=['./','./index.html','./manifest.webmanifest'];
+const STATIC=['./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const c=await caches.open(CACHE);
+  await c.addAll(CORE);
+  c.addAll(STATIC).catch(()=>{});
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>k.startsWith('cvsm-')&&k!==CACHE).map(k=>caches.delete(k)));
+  if(self.registration.navigationPreload)await self.registration.navigationPreload.disable().catch(()=>{});
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!=='GET')return;
+  const u=new URL(r.url);
+  if(u.origin!==self.location.origin)return;
+  const isDoc=r.mode==='navigate'||u.pathname.endsWith('.html')||u.pathname.endsWith('/');
+  e.respondWith((async()=>{
     const cache=await caches.open(CACHE);
-    const networkFetch=fetch(request,{cache:'no-cache'}).then(response=>{
-      if(response&&response.ok)cache.put(request,response.clone());
-      return response;
-    }).catch(()=>undefined);
-    const cached=(await cache.match(request))||(isDoc?await cache.match('./index.html'):undefined);
-    if(cached){
-      event.waitUntil(networkFetch);
-      return cached;
+    const cached=(await cache.match(r,{ignoreSearch:true}))||(isDoc?await cache.match('./index.html'):undefined);
+    if(!isDoc){
+      if(cached)return cached;
+      try{const res=await fetch(r);if(res&&res.ok)cache.put(r,res.clone());return res}catch(_){return Response.error()}
     }
-    const fresh=await networkFetch;
-    if(fresh)return fresh;
-    return Response.error();
+    const net=fetch(r,{cache:'no-cache'}).then(res=>{if(res&&res.ok)cache.put('./index.html',res.clone());return res}).catch(()=>undefined);
+    if(cached){e.waitUntil(net);return cached}
+    return (await net)||Response.error();
   })());
 });
