@@ -1,4 +1,4 @@
-const CACHE='cvsm-lite-v262-fast';
+const CACHE='cvsm-lite-v266-fast';
 const CORE=['./','./index.html','./manifest.webmanifest'];
 const STATIC=['./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
